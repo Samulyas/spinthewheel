@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Колесо фортуны</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-glow: #162244;
+      --surface: #131b31;
+      --surface-2: #1b2644;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --radius: 16px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 30% 20%, var(--bg-glow) 0%, var(--bg) 62%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 32px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: conic-gradient(#f43f5e, #f59e0b, #10b981, #3b82f6, #a855f7, #f43f5e);
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.65);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .tab-btn:hover:not(:disabled) {
+      color: var(--text);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .tab-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      height: 40px;
+      padding: 0 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .icon-btn[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .icon-btn.icon-only {
+      width: 40px;
+      padding: 0;
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(310px, 0.9fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    body.presentation-mode .workspace {
+      grid-template-columns: 1fr;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    body.presentation-mode .side-column,
+    body.presentation-mode .wheel-footer {
+      display: none;
+    }
+
+    body.presentation-mode .wheel-stage {
+      max-width: min(68vh, 620px);
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: rgba(19, 27, 49, 0.88);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .wheel-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 24px 20px 20px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      user-select: none;
+    }
+
+    .pointer-wrap {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+    }
+
+    .pointer-svg {
+      display: block;
+      width: 38px;
+      height: 46px;
+      transform-origin: 50% 8px;
+      will-change: transform;
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .hub-btn {
+      position: absolute;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      background: linear-gradient(145deg, #6366f1, #4338ca);
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+      z-index: 4;
+    }
+
+    .hub-btn:hover:not(:disabled) {
+      transform: scale(1.06);
+      filter: brightness(1.08);
+    }
+
+    .hub-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .hub-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .wheel-spin-btn {
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .pair-summary {
+      width: 100%;
+      text-align: center;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(165, 180, 252, 0.25);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .pair-summary strong {
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .wheel-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+    }
+
+    .status-warn {
+      color: #fbbf24;
+    }
+
+    .panel-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .panel-subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 235px;
+      resize: vertical;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.96rem;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    textarea:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font: inherit;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      grid-column: 1 / -1;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 1rem;
+      padding: 12px 16px;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.24);
+      background: #233156;
+    }
+
+    .btn-ghost-danger {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.28);
+      color: #fca5a5;
+    }
+
+    .btn-ghost-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .history-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .history-text {
+      word-break: break-word;
+    }
+
+    .history-time {
+      font-size: 0.76rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .history-empty {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+
+    /* Winner Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 20, 0.72);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.65);
+      padding: 26px 24px 22px;
+      text-align: center;
+      animation: popIn 0.18s cubic-bezier(0.2, 0.85, 0.35, 1.15);
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(0.92) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .winner-swatch {
+      width: 44px;
+      height: 10px;
+      border-radius: 999px;
+      margin: 0 auto 12px;
+    }
+
+    .winner-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .winner-name {
+      margin: 0 0 22px;
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button:focus-visible {
+      outline: 2px solid #a5b4fc;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <span class="title-dot" aria-hidden="true"></span>
+        <h1>Колесо фортуны</h1>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="tabs" role="tablist" aria-label="Списки колеса">
+          <button id="tab-names" class="tab-btn" role="tab" aria-selected="true" data-tab="names">
+            Кто пойдет <span id="badge-names" class="badge">11</span>
+          </button>
+          <button id="tab-items" class="tab-btn" role="tab" aria-selected="false" data-tab="items">
+            На что <span id="badge-items" class="badge">3</span>
+          </button>
+          <button id="tab-auto" class="tab-btn" role="tab" aria-selected="false" data-tab="auto">
+            Авто-распределение <span id="badge-auto" class="badge">11</span>
+          </button>
+        </div>
+
+        <button id="soundBtn" class="icon-btn icon-only" type="button" aria-pressed="false" aria-label="Выключить звук" title="Выключить звук">
+          <svg id="soundIconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundIconOff" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button id="presentBtn" class="icon-btn" type="button" aria-pressed="false" title="Режим презентации">
+          На весь экран
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="card wheel-card" aria-label="Колесо фортуны">
+        <div class="wheel-stage" id="wheelStage">
+          <div class="pointer-wrap" aria-hidden="true">
+            <svg id="pointerSvg" class="pointer-svg" viewBox="0 0 38 46">
+              <path d="M19 44 L4 11 A16 16 0 0 1 34 11 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+              <circle cx="19" cy="12" r="4.5" fill="#6366f1" />
+            </svg>
+          </div>
+          <canvas id="wheelCanvas" aria-label="Полотно колеса фортуны"></canvas>
+          <button id="hubSpinBtn" class="hub-btn" type="button" aria-label="Крутить колесо">КРУТИТЬ</button>
+        </div>
+
+        <button id="spinBtn" class="btn btn-primary wheel-spin-btn" type="button">Крутить колесо</button>
+
+        <div id="pairSummary" class="pair-summary" aria-live="polite">
+          Итог: <strong id="summaryWho">…</strong> — <strong id="summaryWhat">…</strong>
+        </div>
+
+        <div class="wheel-footer">
+          <span id="lastWinnerLabel" class="status-pill">Готово к запуску</span>
+          <span id="storageStatus" class="status-pill">При запуске загружаются полные списки</span>
+        </div>
+      </section>
+
+      <aside class="side-column" aria-label="Управление и история">
+        <section class="card panel-card" aria-label="Управление списком">
+          <div class="panel-header">
+            <h2 id="panelTitle" class="panel-title">Кто пойдет</h2>
+            <span id="itemCountLabel" class="panel-subtitle">11 элементов</span>
+          </div>
+
+          <textarea
+            id="itemsInput"
+            spellcheck="false"
+            placeholder="Введите по одному пункту на строку..."
+            aria-label="Элементы колеса, по одному на строку"
+          ></textarea>
+
+          <div class="btn-row">
+            <button id="shuffleBtn" class="btn btn-secondary" type="button">Перемешать</button>
+            <button id="resetBtn" class="btn btn-ghost-danger" type="button" title="Восстановить стандартный список для этой вкладки">Сбросить по умолчанию</button>
+          </div>
+
+          <p class="hint">
+            По одному пункту на строку. При каждом открытии страницы загружаются полные списки. Нажмите <strong>Ctrl + Enter</strong> в списке или <strong>КРУТИТЬ</strong>.
+          </p>
+        </section>
+
+        <section class="card history-card" aria-label="История запусков">
+          <div class="panel-header">
+            <h2 class="panel-title">История</h2>
+            <div class="history-actions">
+              <button id="copyHistoryBtn" class="btn btn-secondary btn-sm" type="button" disabled>Скопировать</button>
+              <button id="clearHistoryBtn" class="btn btn-ghost-danger btn-sm" type="button" disabled>Очистить</button>
+            </div>
+          </div>
+          <ul id="historyList" class="history-list"></ul>
+          <p id="historyEmpty" class="history-empty">Пока нет запусков в этой сессии</p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="winnerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="winnerName">
+    <div class="modal-card">
+      <div id="winnerSwatch" class="winner-swatch"></div>
+      <div class="winner-eyebrow">Победитель</div>
+      <h2 id="winnerName" class="winner-name"></h2>
+      <div class="modal-actions">
+        <button id="modalCloseBtn" class="btn btn-secondary" type="button">Закрыть</button>
+        <button id="modalRemoveBtn" class="btn btn-danger" type="button">Удалить выпавшее</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PREFS_KEY = "wof_offline_prefs_v1";
+      const POINTER_ANGLE = -Math.PI / 2; // Top 12 o'clock in Canvas coordinates
+      const TAU = Math.PI * 2;
+
+      const DEFAULTS = Object.freeze({
+        names: Object.freeze([
+          "Богдан",
+          "Василёк",
+          "Зубр",
+          "Кабан",
+          "Коза",
+          "Миклаш",
+          "Самуля",
+          "Синька",
+          "Солдат",
+          "Оливка",
+          "Щука"
+        ]),
+        items: Object.freeze([
+          "Пена",
+          "Швабра",
+          "Полотер"
+        ])
+      });
+
+      const TAB_LABELS = Object.freeze({
+        names: "Кто пойдет",
+        items: "На что",
+        auto: "Авто-распределение"
+      });
+      const PINNED_YELLOW_ITEMS = new Set(["оливка", "усольцев"]);
+
+      const dom = {
+        tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
+        badgeNames: document.getElementById("badge-names"),
+        badgeItems: document.getElementById("badge-items"),
+        badgeAuto: document.getElementById("badge-auto"),
+        soundBtn: document.getElementById("soundBtn"),
+        soundIconOn: document.getElementById("soundIconOn"),
+        soundIconOff: document.getElementById("soundIconOff"),
+        presentBtn: document.getElementById("presentBtn"),
+        wheelStage: document.getElementById("wheelStage"),
+        canvas: document.getElementById("wheelCanvas"),
+        pointerSvg: document.getElementById("pointerSvg"),
+        hubSpinBtn: document.getElementById("hubSpinBtn"),
+        spinBtn: document.getElementById("spinBtn"),
+        shuffleBtn: document.getElementById("shuffleBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        itemsInput: document.getElementById("itemsInput"),
+        panelTitle: document.getElementById("panelTitle"),
+        itemCountLabel: document.getElementById("itemCountLabel"),
+        summaryWho: document.getElementById("summaryWho"),
+        summaryWhat: document.getElementById("summaryWhat"),
+        lastWinnerLabel: document.getElementById("lastWinnerLabel"),
+        storageStatus: document.getElementById("storageStatus"),
+        historyList: document.getElementById("historyList"),
+        historyEmpty: document.getElementById("historyEmpty"),
+        copyHistoryBtn: document.getElementById("copyHistoryBtn"),
+        clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+        winnerModal: document.getElementById("winnerModal"),
+        winnerSwatch: document.getElementById("winnerSwatch"),
+        winnerName: document.getElementById("winnerName"),
+        modalCloseBtn: document.getElementById("modalCloseBtn"),
+        modalRemoveBtn: document.getElementById("modalRemoveBtn")
+      };
+
+      const ctx = dom.canvas.getContext("2d");
+
+      function createDefaultState() {
+        return {
+          activeTab: "names",
+          muted: false,
+          tabs: {
+            names: { items: DEFAULTS.names.slice(), angle: 0, lastWinner: null },
+            items: { items: DEFAULTS.items.slice(), angle: 0, lastWinner: null },
+            auto: { items: DEFAULTS.names.slice(), angle: 0, lastWinner: null }
+          }
+        };
+      }
+
+      function setStorageNotice(message, isWarning) {
+        dom.storageStatus.textContent = message;
+        dom.storageStatus.classList.toggle("status-warn", Boolean(isWarning));
+      }
+
+      function loadState() {
+        const fresh = createDefaultState();
+        let raw;
+        try {
+          raw = window.localStorage.getItem(PREFS_KEY);
+        } catch (err) {
+          setStorageNotice("Настройки звука недоступны (" + err.name + ")", true);
+          return fresh;
+        }
+        if (!raw) return fresh;
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            fresh.muted = Boolean(parsed.muted);
+          }
+        } catch (err) {
+          setStorageNotice("Настройки звука сброшены (" + err.name + ")", true);
+        }
+        return fresh;
+      }
+
+      function savePrefs() {
+        try {
+          window.localStorage.setItem(PREFS_KEY, JSON.stringify({ muted: state.muted }));
+        } catch (err) {
+          setStorageNotice("Не удалось сохранить звук (" + err.name + ")", true);
+        }
+      }
+
+      function normalizeAngle(angle) {
+        return ((angle % TAU) + TAU) % TAU;
+      }
+
+      function parseLines(text) {
+        return text
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+      }
+
+      function gcd(a, b) {
+        while (b !== 0) {
+          const t = a % b;
+          a = b;
+          b = t;
+        }
+        return a;
+      }
+
+      function pickCoprimeStride(n) {
+        if (n <= 2) return 1;
+        const target = Math.max(1, Math.round(n * 0.381966));
+        const maxStep = Math.floor(n / 2);
+        for (let delta = 0; delta <= maxStep; delta++) {
+          for (const candidate of [target + delta, target - delta]) {
+            if (candidate >= 1 && candidate <= maxStep && gcd(candidate, n) === 1) {
+              return candidate;
+            }
+          }
+        }
+        return 1;
+      }
+
+      function hslToRgb(h, s, l) {
+        const sat = s / 100;
+        const light = l / 100;
+        const k = (n) => (n + h / 30) % 12;
+        const a = sat * Math.min(light, 1 - light);
+        const f = (n) => light - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+        return [
+          Math.round(255 * f(0)),
+          Math.round(255 * f(8)),
+          Math.round(255 * f(4))
+        ];
+      }
+
+      function rgbToHex(r, g, b) {
+        return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+      }
+
+      function relativeLuminance(r, g, b) {
+        const toLinear = (c) => {
+          const s = c / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      }
+
+      function isPinnedYellowItem(item) {
+        return typeof item === "string" && PINNED_YELLOW_ITEMS.has(item.trim().toLowerCase());
+      }
+
+      function formatItemCount(count) {
+        const mod100 = count % 100;
+        const mod10 = count % 10;
+        if (mod100 >= 11 && mod100 <= 14) return `${count} элементов`;
+        if (mod10 === 1) return `${count} элемент`;
+        if (mod10 >= 2 && mod10 <= 4) return `${count} элемента`;
+        return `${count} элементов`;
+      }
+
+      function generateWheelColors(items) {
+        const count = items.length;
+        if (count <= 0) return [];
+
+        const colors = new Array(count);
+        const used = new Set();
+        const otherIndices = [];
+
+        for (let i = 0; i < count; i++) {
+          if (isPinnedYellowItem(items[i])) {
+            colors[i] = { hex: "#FFD700", textColor: "#000000" };
+            used.add("#ffd700");
+          } else {
+            otherIndices.push(i);
+          }
+        }
+
+        const otherCount = otherIndices.length;
+        if (otherCount === 0) return colors;
+
+        const hasPinned = otherCount < count;
+        const stride = pickCoprimeStride(otherCount);
+        const hueStart = hasPinned ? 68 : 12;
+        const hueSpan = hasPinned ? 330 : 360;
+
+        for (let k = 0; k < otherCount; k++) {
+          const idx = otherIndices[k];
+          const hueSlot = (k * stride) % otherCount;
+          const hue = (hueStart + hueSlot * (hueSpan / otherCount)) % 360;
+          const sat = 80 + ((k % 2) * 8);
+          const light = 48 + ((k % 3) * 4);
+          let rgb = hslToRgb(hue, sat, light);
+          let hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+
+          let attempts = 0;
+          while (used.has(hex) && attempts < 64) {
+            attempts++;
+            let nudgedHue = (hue + attempts * 3.7) % 360;
+            if (hasPinned && nudgedHue >= 38 && nudgedHue <= 68) {
+              nudgedHue = (nudgedHue + 32) % 360;
+            }
+            const nudgedLight = Math.min(64, Math.max(40, light + (attempts % 2 === 0 ? 4 : -4)));
+            rgb = hslToRgb(nudgedHue, sat, nudgedLight);
+            hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+          }
+          used.add(hex);
+
+          const lum = relativeLuminance(rgb[0], rgb[1], rgb[2]);
+          const textColor = lum > 0.34 ? "#0f172a" : "#ffffff";
+          colors[idx] = { hex, textColor };
+        }
+        return colors;
+      }
+
+      function getWinnerIndex(wheelAngle, count) {
+        if (count <= 0) return -1;
+        if (count === 1) return 0;
+        const sliceAngle = TAU / count;
+        const localAngle = normalizeAngle(POINTER_ANGLE - wheelAngle);
+        return Math.floor(localAngle / sliceAngle) % count;
+      }
+
+      function fitLabel(context, text, maxWidth) {
+        if (context.measureText(text).width <= maxWidth) return text;
+        const ellipsis = "…";
+        let lo = 0;
+        let hi = text.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          if (context.measureText(text.slice(0, mid) + ellipsis).width <= maxWidth) {
+            lo = mid;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        return lo > 0 ? text.slice(0, lo) + ellipsis : ellipsis;
+      }
+
+      function resizeCanvas() {
+        const rect = dom.wheelStage.getBoundingClientRect();
+        const cssSize = Math.max(220, Math.floor(rect.width));
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const backingSize = Math.round(cssSize * dpr);
+        if (dom.canvas.width !== backingSize || dom.canvas.height !== backingSize) {
+          dom.canvas.width = backingSize;
+          dom.canvas.height = backingSize;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return cssSize;
+      }
+
+      function drawWheel() {
+        const size = resizeCanvas();
+        const cx = size / 2;
+        const cy = size / 2;
+        const outerRim = size / 2 - 6;
+        const wheelRadius = outerRim - 10;
+        const hubRadius = Math.max(36, Math.round(size * 0.088));
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Outer metallic bezel
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerRim, 0, TAU);
+        ctx.fillStyle = "#1e293b";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.stroke();
+        ctx.restore();
+
+        const tab = state.tabs[state.activeTab];
+        const items = tab.items;
+        const count = items.length;
+
+        if (count === 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, wheelRadius, 0, TAU);
+          ctx.fillStyle = "#151e34";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.1)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "600 16px system-ui, -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("Добавьте элементы для запуска", cx, cy - hubRadius - 28);
+          ctx.restore();
+          return;
+        }
+
+        const colors = generateWheelColors(items);
+        const sliceAngle = TAU / count;
+        const angle = tab.angle;
+
+        // Slices
+        for (let i = 0; i < count; i++) {
+          const start = angle + i * sliceAngle;
+          const end = start + sliceAngle;
+          const { hex, textColor } = colors[i];
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, wheelRadius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = hex;
+          ctx.fill();
+
+          if (count > 1) {
+            ctx.lineWidth = count > 30 ? 1 : 2;
+            ctx.strokeStyle = "rgba(15, 23, 42, 0.45)";
+            ctx.stroke();
+          }
+
+          // Slice label
+          ctx.save();
+          ctx.translate(cx, cy);
+
+          if (count === 1) {
+            const singleY = -wheelRadius * 0.56;
+            ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+            ctx.fillStyle = textColor;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            if (textColor === "#ffffff") {
+              ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+              ctx.shadowBlur = 3;
+            }
+            ctx.fillText(fitLabel(ctx, items[0], wheelRadius * 1.25), 0, singleY);
+          } else {
+            const midAngle = start + sliceAngle / 2;
+            const onLeftHalf = Math.cos(midAngle) < 0;
+            const arcSpace = wheelRadius * 0.72 * sliceAngle;
+            const fontSize = Math.max(10, Math.min(20, Math.floor(arcSpace * 0.52)));
+            const outerPad = 18;
+            const innerPad = hubRadius + 16;
+            const maxTextWidth = Math.max(30, wheelRadius - outerPad - innerPad);
+
+            ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+            ctx.fillStyle = textColor;
+            ctx.textBaseline = "middle";
+            if (textColor === "#ffffff") {
+              ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
+              ctx.shadowBlur = 3;
+            }
+
+            const label = fitLabel(ctx, items[i], maxTextWidth);
+            if (onLeftHalf) {
+              ctx.rotate(midAngle + Math.PI);
+              ctx.textAlign = "left";
+              ctx.fillText(label, -(wheelRadius - outerPad), 0);
+            } else {
+              ctx.rotate(midAngle);
+              ctx.textAlign = "right";
+              ctx.fillText(label, wheelRadius - outerPad, 0);
+            }
+          }
+          ctx.restore();
+        }
+
+        // Rim pegs on slice borders
+        if (count > 1 && count <= 64) {
+          const pegRadius = outerRim - 5;
+          for (let i = 0; i < count; i++) {
+            const a = angle + i * sliceAngle;
+            const px = cx + Math.cos(a) * pegRadius;
+            const py = cy + Math.sin(a) * pegRadius;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.7, 0, TAU);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.fill();
+          }
+        }
+      }
+
+      let state = loadState();
+      let autoTaskPool = DEFAULTS.items.slice();
+      let summaryPair = { who: null, what: null };
+      let isSpinning = false;
+      let isPresentation = false;
+      let activeWinner = null; // { tab, index, name, color }
+      let sessionHistory = []; // [{ time, who?, what?, text? }]
+      let audioCtx = null;
+      let lastTickSoundAt = 0;
+
+      function ensureAudio() {
+        if (state.muted) return null;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+          audioCtx.resume().catch((err) => {
+            setStorageNotice("Аудио недоступно (" + err.name + ")", true);
+          });
+        }
+        return audioCtx;
+      }
+
+      function playTickSound(progress) {
+        const ac = ensureAudio();
+        if (!ac || ac.state !== "running") return;
+        const now = ac.currentTime;
+        if (now - lastTickSoundAt < 0.022) return;
+        lastTickSoundAt = now;
+
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(920 - progress * 220, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.024);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.028);
+      }
+
+      function playWinChime() {
+        const ac = ensureAudio();
+        if (!ac || ac.state !== "running") return;
+        const base = ac.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const t = base + idx * 0.075;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.12, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        });
+      }
+
+      function formatEntryText(entry) {
+        if (entry.text) return entry.text;
+        return `${entry.who || "…"} — ${entry.what || "…"}`;
+      }
+
+      function formatTimeNow() {
+        const d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function recordHistorySpin(tabKey, winnerName) {
+        const time = formatTimeNow();
+        if (tabKey === "names") {
+          sessionHistory.unshift({ time, who: winnerName, what: null });
+          return;
+        }
+        const top = sessionHistory[0];
+        if (top && !top.text && top.who !== null && top.what === null) {
+          top.what = winnerName;
+          top.time = time;
+        } else {
+          sessionHistory.unshift({
+            time,
+            who: state.tabs.names.lastWinner,
+            what: winnerName
+          });
+        }
+      }
+
+      function recordHistoryAuto(resultText) {
+        sessionHistory.unshift({ time: formatTimeNow(), text: resultText });
+      }
+
+      function renderHistory() {
+        dom.historyList.innerHTML = "";
+        const hasItems = sessionHistory.length > 0;
+        dom.historyEmpty.hidden = hasItems;
+        dom.copyHistoryBtn.disabled = !hasItems;
+        dom.clearHistoryBtn.disabled = !hasItems;
+
+        for (const entry of sessionHistory) {
+          const li = document.createElement("li");
+          li.className = "history-item";
+          const spanText = document.createElement("span");
+          spanText.className = "history-text";
+          spanText.textContent = formatEntryText(entry);
+          const spanTime = document.createElement("span");
+          spanTime.className = "history-time";
+          spanTime.textContent = entry.time;
+          li.appendChild(spanText);
+          li.appendChild(spanTime);
+          dom.historyList.appendChild(li);
+        }
+      }
+
+      function updateSoundButton() {
+        const muted = Boolean(state.muted);
+        dom.soundBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+        const label = muted ? "Включить звук" : "Выключить звук";
+        dom.soundBtn.setAttribute("aria-label", label);
+        dom.soundBtn.setAttribute("title", label);
+        dom.soundIconOn.hidden = muted;
+        dom.soundIconOff.hidden = !muted;
+      }
+
+      function updatePresentationButton() {
+        dom.presentBtn.setAttribute("aria-pressed", isPresentation ? "true" : "false");
+        dom.presentBtn.textContent = isPresentation ? "Обычный режим" : "На весь экран";
+      }
+
+      function updateUI() {
+        const activeTab = state.activeTab;
+        const tabState = state.tabs[activeTab];
+        const count = tabState.items.length;
+
+        dom.badgeNames.textContent = String(state.tabs.names.items.length);
+        dom.badgeItems.textContent = String(state.tabs.items.items.length);
+        dom.badgeAuto.textContent = String(state.tabs.auto.items.length);
+
+        dom.tabButtons.forEach((btn) => {
+          const selected = btn.dataset.tab === activeTab;
+          btn.setAttribute("aria-selected", selected ? "true" : "false");
+          btn.disabled = isSpinning;
+        });
+
+        dom.panelTitle.textContent = TAB_LABELS[activeTab];
+        dom.itemCountLabel.textContent = formatItemCount(count);
+
+        dom.summaryWho.textContent = summaryPair.who || "…";
+        dom.summaryWhat.textContent = summaryPair.what || "…";
+
+        if (activeTab === "auto") {
+          const poolInfo = `Осталось задач: ${autoTaskPool.length} из ${DEFAULTS.items.length}`;
+          dom.lastWinnerLabel.textContent = tabState.lastWinner
+            ? `Последнее: ${tabState.lastWinner} · ${poolInfo}`
+            : poolInfo;
+        } else {
+          dom.lastWinnerLabel.textContent = tabState.lastWinner
+            ? `Последний победитель: ${tabState.lastWinner}`
+            : "Готово к запуску";
+        }
+
+        const canSpin = !isSpinning && count > 0;
+        dom.spinBtn.disabled = !canSpin;
+        dom.hubSpinBtn.disabled = !canSpin;
+        dom.shuffleBtn.disabled = isSpinning || count < 2;
+        dom.resetBtn.disabled = isSpinning;
+        dom.itemsInput.disabled = isSpinning;
+
+        updateSoundButton();
+        updatePresentationButton();
+        renderHistory();
+        drawWheel();
+      }
+
+      function syncTextareaFromState() {
+        dom.itemsInput.value = state.tabs[state.activeTab].items.join("\n");
+      }
+
+      function switchTab(nextTab) {
+        if (isSpinning || nextTab === state.activeTab || !state.tabs[nextTab]) return;
+        state.activeTab = nextTab;
+        syncTextareaFromState();
+        updateUI();
+      }
+
+      function shuffleItems() {
+        if (isSpinning) return;
+        const items = state.tabs[state.activeTab].items;
+        if (items.length < 2) return;
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = items[i];
+          items[i] = items[j];
+          items[j] = tmp;
+        }
+        syncTextareaFromState();
+        updateUI();
+      }
+
+      function resetCurrentTab() {
+        if (isSpinning) return;
+        const activeTab = state.activeTab;
+        const defaultList = activeTab === "items" ? DEFAULTS.items : DEFAULTS.names;
+        state.tabs[activeTab] = {
+          items: defaultList.slice(),
+          angle: 0,
+          lastWinner: null
+        };
+        if (activeTab === "names") {
+          summaryPair.who = null;
+        } else if (activeTab === "items") {
+          summaryPair.what = null;
+        } else if (activeTab === "auto") {
+          autoTaskPool = DEFAULTS.items.slice();
+          summaryPair.who = null;
+          summaryPair.what = null;
+        }
+        syncTextareaFromState();
+        updateUI();
+      }
+
+      function showWinnerModal(tabKey, index, name, colorHex) {
+        activeWinner = { tab: tabKey, index, name, color: colorHex };
+        dom.winnerSwatch.style.background = colorHex;
+        dom.winnerName.textContent = name;
+        dom.winnerModal.hidden = false;
+        dom.modalCloseBtn.focus();
+      }
+
+      function closeWinnerModal() {
+        dom.winnerModal.hidden = true;
+        activeWinner = null;
+      }
+
+      function removeWinner() {
+        if (!activeWinner) return;
+        const { tab, index } = activeWinner;
+        const list = state.tabs[tab].items;
+        if (index >= 0 && index < list.length) {
+          list.splice(index, 1);
+        }
+        closeWinnerModal();
+        if (tab === "names") {
+          state.activeTab = "items";
+        }
+        syncTextareaFromState();
+        updateUI();
+      }
+
+      function nudgeAwayFromBoundary(targetAngle, count) {
+        if (count <= 1) return targetAngle;
+        const sliceAngle = TAU / count;
+        const localAngle = normalizeAngle(POINTER_ANGLE - targetAngle);
+        const frac = (localAngle % sliceAngle) / sliceAngle;
+        const margin = 0.06;
+        if (frac < margin) {
+          return targetAngle - (margin - frac) * sliceAngle;
+        }
+        if (frac > 1 - margin) {
+          return targetAngle + (frac - (1 - margin)) * sliceAngle;
+        }
+        return targetAngle;
+      }
+
+      function spinWheel() {
+        if (isSpinning) return;
+        const tabKey = state.activeTab;
+        const tabState = state.tabs[tabKey];
+        const count = tabState.items.length;
+        if (count === 0) return;
+
+        if (!dom.winnerModal.hidden) {
+          closeWinnerModal();
+        }
+
+        isSpinning = true;
+        ensureAudio();
+        updateUI();
+
+        const startAngle = tabState.angle;
+        const extraTurns = 8 + Math.floor(Math.random() * 4);
+        const randomOffset = Math.random() * TAU;
+        const rawTarget = startAngle + extraTurns * TAU + randomOffset;
+        const targetAngle = nudgeAwayFromBoundary(rawTarget, count);
+        const totalDelta = targetAngle - startAngle;
+        const durationMs = 6400 + Math.random() * 800;
+
+        let startTime = null;
+        let prevTime = null;
+        let lastSliceUnderPointer = getWinnerIndex(startAngle, count);
+        let pointerFlick = 0;
+
+        function step(now) {
+          if (startTime === null) {
+            startTime = now;
+            prevTime = now;
+          }
+          const elapsed = now - startTime;
+          const dt = Math.max(0, (now - prevTime) / 1000);
+          prevTime = now;
+
+          const t = Math.min(1, elapsed / durationMs);
+          const eased = 0.84 * (1 - Math.pow(1 - t, 4.4)) + 0.16 * (1 - Math.pow(1 - t, 2.4));
+          const currentAngle = startAngle + totalDelta * eased;
+          tabState.angle = currentAngle;
+
+          if (count > 1) {
+            const currentSlice = getWinnerIndex(currentAngle, count);
+            if (currentSlice !== lastSliceUnderPointer) {
+              lastSliceUnderPointer = currentSlice;
+              pointerFlick = -18;
+              playTickSound(t);
+            }
+          }
+          pointerFlick *= Math.pow(0.0005, dt);
+          if (Math.abs(pointerFlick) < 0.15) pointerFlick = 0;
+          dom.pointerSvg.style.transform = `rotate(${pointerFlick.toFixed(2)}deg)`;
+
+          drawWheel();
+
+          if (t < 1) {
+            window.requestAnimationFrame(step);
+            return;
+          }
+
+          tabState.angle = normalizeAngle(targetAngle);
+          dom.pointerSvg.style.transform = "rotate(0deg)";
+
+          const winnerIndex = getWinnerIndex(tabState.angle, count);
+          const winnerName = tabState.items[winnerIndex];
+          const colors = generateWheelColors(tabState.items);
+          const winnerColor = colors[winnerIndex].hex;
+
+          if (tabKey === "auto") {
+            let pickedTask;
+            if (autoTaskPool.length > 0) {
+              const taskIdx = Math.floor(Math.random() * autoTaskPool.length);
+              pickedTask = autoTaskPool.splice(taskIdx, 1)[0];
+            } else {
+              pickedTask = "Задачи закончились";
+            }
+            const modalResult = `${winnerName} - ${pickedTask}`;
+            tabState.lastWinner = modalResult;
+            summaryPair.who = winnerName;
+            summaryPair.what = pickedTask;
+            recordHistoryAuto(modalResult);
+            isSpinning = false;
+            playWinChime();
+            updateUI();
+            showWinnerModal(tabKey, winnerIndex, modalResult, winnerColor);
+            return;
+          }
+
+          tabState.lastWinner = winnerName;
+          if (tabKey === "names") {
+            summaryPair.who = winnerName;
+          } else {
+            summaryPair.what = winnerName;
+          }
+          recordHistorySpin(tabKey, winnerName);
+          isSpinning = false;
+          playWinChime();
+          updateUI();
+          showWinnerModal(tabKey, winnerIndex, winnerName, winnerColor);
+        }
+
+        window.requestAnimationFrame(step);
+      }
+
+      function toggleMute() {
+        state.muted = !state.muted;
+        if (!state.muted) {
+          ensureAudio();
+        }
+        savePrefs();
+        updateSoundButton();
+      }
+
+      function togglePresentation() {
+        isPresentation = !isPresentation;
+        document.body.classList.toggle("presentation-mode", isPresentation);
+        updatePresentationButton();
+        drawWheel();
+      }
+
+      function copyHistory() {
+        if (sessionHistory.length === 0) return;
+        const text = sessionHistory.map(formatEntryText).join("\n");
+        const markCopied = () => {
+          dom.copyHistoryBtn.textContent = "Скопировано";
+          window.setTimeout(() => {
+            dom.copyHistoryBtn.textContent = "Скопировать";
+          }, 1600);
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(markCopied).catch((err) => {
+            setStorageNotice("Не удалось скопировать (" + err.name + ")", true);
+          });
+          return;
+        }
+
+        try {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          temp.style.position = "fixed";
+          temp.style.opacity = "0";
+          document.body.appendChild(temp);
+          temp.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(temp);
+          if (ok) {
+            markCopied();
+          } else {
+            setStorageNotice("Буфер обмена недоступен", true);
+          }
+        } catch (err) {
+          setStorageNotice("Не удалось скопировать (" + err.name + ")", true);
+        }
+      }
+
+      function clearHistory() {
+        if (sessionHistory.length === 0) return;
+        sessionHistory = [];
+        renderHistory();
+      }
+
+      // Event bindings
+      dom.tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      dom.itemsInput.addEventListener("input", () => {
+        if (isSpinning) return;
+        state.tabs[state.activeTab].items = parseLines(dom.itemsInput.value);
+        updateUI();
+      });
+
+      dom.itemsInput.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          spinWheel();
+        }
+      });
+
+      dom.spinBtn.addEventListener("click", spinWheel);
+      dom.hubSpinBtn.addEventListener("click", spinWheel);
+      dom.shuffleBtn.addEventListener("click", shuffleItems);
+      dom.resetBtn.addEventListener("click", resetCurrentTab);
+      dom.soundBtn.addEventListener("click", toggleMute);
+      dom.presentBtn.addEventListener("click", togglePresentation);
+      dom.copyHistoryBtn.addEventListener("click", copyHistory);
+      dom.clearHistoryBtn.addEventListener("click", clearHistory);
+      dom.modalCloseBtn.addEventListener("click", closeWinnerModal);
+      dom.modalRemoveBtn.addEventListener("click", removeWinner);
+
+      dom.winnerModal.addEventListener("click", (event) => {
+        if (event.target === dom.winnerModal) {
+          closeWinnerModal();
+        }
+      });
+
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          if (!dom.winnerModal.hidden) {
+            closeWinnerModal();
+          } else if (isPresentation) {
+            togglePresentation();
+          }
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (!isSpinning) drawWheel();
+      });
+
+      // Initialize UI
+      syncTextareaFromState();
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
